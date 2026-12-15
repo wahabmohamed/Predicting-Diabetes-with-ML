@@ -4,6 +4,13 @@ Classification binaire (diabétique / non diabétique) sur 100 000 dossiers pati
 
 > 📓 L'analyse complète, commentée et exécutée, se trouve dans [`notebooks/diabetes_prediction.ipynb`](notebooks/diabetes_prediction.ipynb).
 
+### En bref
+
+- **Meilleur modèle** : HistGradientBoosting optimisé, PR-AUC **0,882** et ROC-AUC **0,977** sur un jeu de test jamais vu pendant l'entraînement.
+- **Évaluation rigoureuse** : pipelines sans fuite de données, validation croisée stratifiée, intervalles de confiance par bootstrap.
+- **Choix du seuil selon l'usage** : en mode dépistage, le rappel passe de 70 % à **89 %**.
+- **Esprit critique** : l'audit montre que le dataset est synthétique et que la cible suit des règles fixes. Le gain réel du ML est mesuré là où ces règles ne suffisent pas.
+
 ## Contexte
 
 Ce projet a été réalisé dans le cadre de mon **stage au sein d'un laboratoire médical**. Il s'agissait d'évaluer dans quelle mesure des données cliniques courantes (âge, IMC, antécédents, HbA1c, glycémie) permettent d'identifier les patients diabétiques, et quels algorithmes de Machine Learning sont les plus adaptés à ce type de données.
@@ -32,7 +39,15 @@ Au-delà de la comparaison des modèles, le travail met l'accent sur la **rigueu
 
 **2. Une simple règle égale les modèles au seuil 0,5.** « HbA1c ≥ 6,8 ou glucose ≥ 220 » donne F1 = 0,809, contre 0,813 pour le meilleur modèle. Le ML apporte sa valeur **dans la zone grise** : PR-AUC de 0,264 contre 0,079 pour le hasard, grâce à l'âge et à l'IMC.
 
-**3. Le seuil de décision est un choix métier.** Pour un usage de dépistage, un seuil de 0,11 fait passer le rappel de **70 % à 89 %** (de 518 à 182 diabétiques manqués sur le test), au prix de plus de faux positifs.
+**3. Le seuil de décision est un choix métier.** Le modèle donne une probabilité, et le seuil fixe à partir de quelle probabilité un patient est classé diabétique. Les trois seuils comparés ont chacun une justification :
+
+| Seuil | D'où il vient | Précision | Rappel | Diabétiques manqués (test) |
+|---|---|---|---|---|
+| **0,50** | valeur par défaut de scikit-learn, sans optimisation | 98 % | 70 % | 518 |
+| **0,42** | celui qui maximise le F1 (équilibre précision/rappel) | 95 % | 71 % | 494 |
+| **0,11** | le plus haut seuil qui garantit un rappel ≥ 90 % (dépistage) | 52 % | 89 % | 182 |
+
+Les seuils 0,42 et 0,11 ont été calculés sur les **prédictions out-of-fold du jeu d'entraînement**. Le jeu de test n'a servi qu'à vérifier le résultat. En dépistage, rater un diabétique coûte plus cher qu'un examen de confirmation inutile, d'où le seuil bas.
 
 ![Matrices de confusion selon le seuil](figures/07_confusion_matrices.png)
 
@@ -91,6 +106,14 @@ L'exécution complète prend environ 10 minutes sur un ordinateur portable (SVM 
 ## Données
 
 [Diabetes Prediction Dataset](https://www.kaggle.com/datasets/iammustafatz/diabetes-prediction-dataset), publié sur Kaggle par `iammustafatz` : 100 000 patients, variables `gender`, `age`, `hypertension`, `heart_disease`, `smoking_history`, `bmi`, `HbA1c_level`, `blood_glucose_level` et la cible `diabetes`.
+
+## Compétences mises en œuvre
+
+- **Qualité des données** : détection de doublons, de valeurs manquantes déguisées et de valeurs imputées.
+- **Modélisation** : comparaison de 8 modèles, recherche d'hyperparamètres, gestion du déséquilibre (SMOTE, `class_weight`).
+- **Évaluation** : métriques adaptées aux classes rares (PR-AUC), intervalles de confiance, analyse du surapprentissage.
+- **Lien avec le métier** : seuil adapté à l'usage clinique, modèle sans prise de sang pour prioriser les analyses.
+- **Communication** : visualisations claires et interprétation critique des résultats.
 
 ## Stack
 
